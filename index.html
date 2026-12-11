@@ -172,7 +172,12 @@
     .card:active { border-color: var(--purple); }
     .card .art { border-radius: 12px; }
 
-    #result-title { margin-block: 2px 16px; }
+    #result-title {
+      margin-block: 2px 16px;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
     dl { display: grid; gap: 10px; }
     dl div { display: flex; justify-content: space-between; gap: 12px; }
     dt { color: var(--muted); }
@@ -232,6 +237,8 @@
     };
 
     const STORAGE_KEY = 'illustration-fair-game-result-v1';
+    const RESET_TAP_COUNT = 10;
+    const RESET_WINDOW_MS = 10_000;
     const ROUND_MS = GAME_CONFIG.roundSeconds * 1000;
     const TARGET = -1;
     const CARD_COLORS = ['#eee5ff', '#e4f4eb', '#fff0df', '#fbe6ee'];
@@ -251,6 +258,7 @@
     let deadline;
     let frame;
     let artwork = [];
+    let resetTaps = [];
 
     function showMessage(text) {
       const message = get('message');
@@ -436,10 +444,30 @@
       showRound(true);
     });
 
+    get('result-title').addEventListener('click', () => {
+      if (result.hidden) return;
+      const now = performance.now();
+      resetTaps = resetTaps.filter((tap) => now - tap <= RESET_WINDOW_MS);
+      resetTaps.push(now);
+      if (resetTaps.length < RESET_TAP_COUNT) return;
+
+      resetTaps = [];
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        showMessage('참여 기록을 초기화할 수 없습니다. 브라우저의 사이트 저장 설정을 확인해 주세요.');
+        return;
+      }
+      location.reload();
+    });
+
     window.addEventListener('storage', (event) => {
-      if (event.key === STORAGE_KEY && event.newValue) {
+      if (event.key !== STORAGE_KEY) return;
+      if (event.newValue) {
         showResult(JSON.parse(event.newValue));
         showMessage('');
+      } else if (!result.hidden) {
+        location.reload();
       }
     });
     document.addEventListener('visibilitychange', () => {
