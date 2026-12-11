@@ -254,7 +254,7 @@
       instagramId: '',
       roundSeconds: 5,
       roundCardCounts: [3, 4, 6, 8, 9],
-      useImages: false,
+      useImages: 'auto',
       targetImage: 'images/target.webp',
       dummyImages: [
         'images/dummy1.webp',
@@ -287,6 +287,7 @@
     let frame;
     let clockInterval;
     let savedResult;
+    let artwork = [];
 
     function showMessage(text) {
       const message = get('message');
@@ -304,16 +305,44 @@
 
     function makeArtContent(card) {
       const isTarget = card === TARGET;
-      const label = isTarget ? '정답' : '오답';
-      const fallback = document.createElement('span');
-      fallback.textContent = label;
-      if (!GAME_CONFIG.useImages) return fallback;
+      const loadedImage = artwork[card + 1];
+      if (loadedImage) {
+        const image = loadedImage.cloneNode();
+        image.alt = isTarget ? '목표 캐릭터' : '다른 캐릭터';
+        return image;
+      }
 
+      const label = document.createElement('span');
+      label.textContent = isTarget ? '정답' : '오답';
+      return label;
+    }
+
+    async function loadImage(path) {
       const image = new Image();
-      image.alt = isTarget ? '목표 캐릭터' : '다른 캐릭터';
-      image.addEventListener('error', () => image.replaceWith(fallback), { once: true });
-      image.src = isTarget ? GAME_CONFIG.targetImage : GAME_CONFIG.dummyImages[card];
+      image.src = path;
+      await image.decode();
       return image;
+    }
+
+    async function prepareArtwork() {
+      const preview = get('preview');
+      preview.replaceChildren(makeArtContent(TARGET));
+      if (GAME_CONFIG.useImages === false || start.disabled) return;
+
+      const startLabel = start.textContent;
+      start.disabled = true;
+      start.textContent = '캐릭터 이미지 확인 중…';
+      try {
+        const target = await loadImage(GAME_CONFIG.targetImage);
+        const dummies = await Promise.all(GAME_CONFIG.dummyImages.map(loadImage));
+        artwork = [target, ...dummies];
+        preview.replaceChildren(makeArtContent(TARGET));
+      } catch {
+        // Keep the entire deck in text mode when the image set is incomplete.
+      } finally {
+        start.textContent = startLabel;
+        start.disabled = false;
+      }
     }
 
     function shuffle(items) {
@@ -484,15 +513,7 @@
       showMessage('참여 기록을 확인할 수 없습니다. 브라우저의 사이트 저장 설정을 확인해 주세요.');
     }
 
-    if (!intro.hidden) {
-      get('preview').append(makeArtContent(TARGET));
-      if (GAME_CONFIG.useImages) {
-        for (const path of GAME_CONFIG.dummyImages) {
-          const preload = new Image();
-          preload.src = path;
-        }
-      }
-    }
+    if (!intro.hidden) prepareArtwork();
   </script>
 </body>
 </html>

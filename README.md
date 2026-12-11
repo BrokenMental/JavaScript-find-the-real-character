@@ -23,7 +23,7 @@ location.reload();
 
 1. `index.html`의 `GAME_CONFIG`에서 `boothName`, `instagramId`, `roundSeconds`, `roundCardCounts`를 수정합니다. 인스타그램 ID를 비우면 화면에서 숨깁니다.
 2. `images/`에 `target.webp`와 `dummy1.webp`부터 `dummy4.webp`까지 넣습니다. 다른 이름을 사용하면 `targetImage`와 `dummyImages`도 수정합니다.
-3. `useImages: true`로 변경하면 목표 미리보기와 카드에 이미지가 표시됩니다. 기본값 `false`에서는 '정답'과 '오답' 텍스트로 즉시 테스트할 수 있습니다.
+3. 페이지를 새로고침하면 기본값 `useImages: 'auto'`가 WebP 다섯 장을 확인합니다. 모두 열리면 목표 미리보기와 카드에 이미지가 표시됩니다. 일부 파일이 없거나 손상되면 '정답'과 '오답' 텍스트를 사용합니다. 텍스트만 테스트하려면 `useImages: false`로 바꿉니다.
 4. `index.html`과 WebP 다섯 장의 합계를 **1,000,000바이트 미만**으로 유지합니다. 이미지 연결 후 개발자 도구의 Network 탭에서 캐시를 끄고 로드 용량을 확인합니다.
 
 유지보수 시 외부 웹폰트와 JS/CSS 라이브러리를 추가하지 않습니다. 480px 이하 세로 화면의 터치 간격과 여백을 유지하고, 결과 화면의 참여 기록과 수령 도장 복원 동작을 보존합니다. 다시 도전하기와 공유하기 버튼은 두지 않습니다.
