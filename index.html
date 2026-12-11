@@ -83,12 +83,10 @@
     .action:disabled { opacity: .6; cursor: default; }
 
     .preview {
-      width: min(100%, 166px);
-      margin: 0 auto 23px;
-      padding: 8px;
-      border: 1px solid var(--line);
-      border-radius: 21px;
-      background: #f1eaff;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: clamp(4px, 1.6vw, 8px);
+      margin: 0 0 23px;
     }
 
     .preview figcaption {
@@ -109,7 +107,7 @@
     }
 
     .preview .art {
-      height: 126px;
+      aspect-ratio: 1;
       border: 1px solid #dfd1fa;
       background: radial-gradient(ellipse at top, #faf6ff, #e8dcff);
     }
@@ -123,6 +121,8 @@
       font-size: .82rem;
       font-weight: 750;
     }
+
+    .preview .art span { padding: 3px 5px; font-size: .7rem; }
 
     .round-header {
       display: flex;
@@ -194,11 +194,8 @@
     </header>
     <section id="intro" aria-labelledby="intro-title">
       <h1 id="intro-title" lang="en">Find the Real Character</h1>
-      <p>제한 시간 내에 목표 캐릭터를 찾아 터치하세요!</p>
-      <figure class="preview">
-        <div id="preview" class="art"></div>
-        <figcaption>목표 캐릭터</figcaption>
-      </figure>
+      <p>목표 캐릭터를 라운드 순서대로 기억하고, 제한 시간 안에 찾아 터치하세요!</p>
+      <div id="preview" class="preview" role="group" aria-label="라운드별 목표 캐릭터"></div>
       <button type="button" class="action" id="start">게임 시작하기</button>
     </section>
     <section id="game" aria-labelledby="round-title" hidden>
@@ -227,12 +224,12 @@
       roundSeconds: 5,
       roundCardCounts: [3, 4, 6, 8, 9],
       useImages: 'auto',
-      targetImage: 'images/target.webp',
+      targetImage: 'target.webp',
       dummyImages: [
-        'images/dummy1.webp',
-        'images/dummy2.webp',
-        'images/dummy3.webp',
-        'images/dummy4.webp'
+        'dummy1.webp',
+        'dummy2.webp',
+        'dummy3.webp',
+        'dummy4.webp'
       ]
     };
 
@@ -257,7 +254,7 @@
     let startedAt;
     let deadline;
     let frame;
-    let artwork = [];
+    const roundArtwork = [];
     let resetTaps = [];
 
     function showMessage(text) {
@@ -274,7 +271,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
     }
 
-    function makeArtContent(card) {
+    function makeArtContent(card, artwork = []) {
       const isTarget = card === TARGET;
       const loadedImage = artwork[card + 1];
       if (loadedImage) {
@@ -297,22 +294,37 @@
 
     async function prepareArtwork() {
       const preview = get('preview');
-      preview.replaceChildren(makeArtContent(TARGET));
+      const previews = GAME_CONFIG.roundCardCounts.map((_, index) => {
+        const figure = document.createElement('figure');
+        const art = document.createElement('div');
+        art.className = 'art';
+        art.append(makeArtContent(TARGET));
+        const caption = document.createElement('figcaption');
+        caption.textContent = `${index + 1}R`;
+        caption.setAttribute('aria-label', `${index + 1}라운드`);
+        figure.append(art, caption);
+        preview.append(figure);
+        return art;
+      });
       if (GAME_CONFIG.useImages === false || start.disabled) return;
 
       const startLabel = start.textContent;
       start.disabled = true;
       start.textContent = '캐릭터 이미지 확인 중…';
+      await Promise.all(previews.map(loadRoundArtwork));
+      start.textContent = startLabel;
+      start.disabled = false;
+    }
+
+    async function loadRoundArtwork(preview, index) {
+      const directory = `images/round-${index + 1}/`;
       try {
-        const target = await loadImage(GAME_CONFIG.targetImage);
-        const dummies = await Promise.all(GAME_CONFIG.dummyImages.map(loadImage));
-        artwork = [target, ...dummies];
-        preview.replaceChildren(makeArtContent(TARGET));
+        const target = await loadImage(directory + GAME_CONFIG.targetImage);
+        const dummies = await Promise.all(GAME_CONFIG.dummyImages.map((file) => loadImage(directory + file)));
+        roundArtwork[index] = [target, ...dummies];
+        preview.replaceChildren(makeArtContent(TARGET, roundArtwork[index]));
       } catch {
-        // Keep the entire deck in text mode when the image set is incomplete.
-      } finally {
-        start.textContent = startLabel;
-        start.disabled = false;
+        // Keep this round in text mode when its image set is incomplete.
       }
     }
 
@@ -331,7 +343,7 @@
       const art = document.createElement('span');
       art.className = 'art';
       art.style.setProperty('--card-color', CARD_COLORS[index % CARD_COLORS.length]);
-      art.append(makeArtContent(card));
+      art.append(makeArtContent(card, roundArtwork[roundIndex]));
       button.append(art);
       button.addEventListener('click', (event) => selectCard(card, event.detail === 0));
       return button;

@@ -23,22 +23,27 @@ location.reload();
 
 ## 부스 정보와 이미지
 
-1. `index.html`의 `GAME_CONFIG`에서 `boothName`, `instagramId`, `roundSeconds`, `roundCardCounts`를 수정합니다. 인스타그램 ID를 비우면 화면에서 숨깁니다.
-2. `images/`에 `target.webp`와 `dummy1.webp`부터 `dummy4.webp`까지 넣습니다. 다른 이름을 사용하면 `targetImage`와 `dummyImages`도 수정합니다.
-3. 페이지를 새로고침하면 기본값 `useImages: 'auto'`가 WebP 다섯 장을 확인합니다. 모두 열리면 목표 미리보기와 카드에 이미지가 표시됩니다. 일부 파일이 없거나 손상되면 '정답'과 '오답' 텍스트를 사용합니다. 텍스트만 테스트하려면 `useImages: false`로 바꿉니다.
-4. `index.html`과 WebP 다섯 장의 합계를 **1,000,000바이트 미만**으로 유지합니다. 이미지 연결 후 개발자 도구의 Network 탭에서 캐시를 끄고 로드 용량을 확인합니다.
+`index.html`의 `GAME_CONFIG`에서 부스명(`boothName`), 인스타그램 ID(`instagramId`), 라운드 제한 시간(`roundSeconds`), 카드 수(`roundCardCounts`)를 수정할 수 있습니다. 인스타그램 ID를 비우면 화면에서 숨깁니다.
+
+각 폴더에 목표 캐릭터 한 장과 오답 이미지 네 장을 넣습니다. 파일명은 모든 폴더에서 같고, `target.webp`의 캐릭터는 라운드마다 다르게 준비합니다.
+
+| 라운드 | 폴더 | 정답 | 오답 |
+| --- | --- | --- | --- |
+| 1 | [images/round-1](images/round-1/) | `target.webp` | `dummy1.webp`, `dummy2.webp`, `dummy3.webp`, `dummy4.webp` |
+| 2 | [images/round-2](images/round-2/) | `target.webp` | `dummy1.webp`, `dummy2.webp`, `dummy3.webp`, `dummy4.webp` |
+| 3 | [images/round-3](images/round-3/) | `target.webp` | `dummy1.webp`, `dummy2.webp`, `dummy3.webp`, `dummy4.webp` |
+| 4 | [images/round-4](images/round-4/) | `target.webp` | `dummy1.webp`, `dummy2.webp`, `dummy3.webp`, `dummy4.webp` |
+| 5 | [images/round-5](images/round-5/) | `target.webp` | `dummy1.webp`, `dummy2.webp`, `dummy3.webp`, `dummy4.webp` |
+
+새로고침하면 기본값 `useImages: 'auto'`가 각 라운드 폴더를 확인합니다. 해당 폴더의 다섯 파일이 모두 열리면 첫 화면에 그 라운드의 목표가 표시되고, 플레이할 때 같은 폴더에서 카드 이미지를 가져옵니다. 일부 파일이 없거나 손상되면 해당 라운드는 '정답'과 '오답' 텍스트를 사용합니다. 오답 카드가 4장보다 많으면 같은 폴더의 오답을 반복 사용합니다. 파일명을 변경할 때는 `targetImage`와 `dummyImages`를 수정하고, 모든 라운드를 텍스트로 확인할 때는 `useImages: false`로 바꿉니다.
+
+`index.html`과 WebP 25장의 합계를 **1,000,000바이트 미만**으로 유지합니다. 이미지 연결 후 개발자 도구의 Network 탭에서 캐시를 끄고 로드 용량을 확인합니다.
 
 유지보수 시 외부 웹폰트와 JS/CSS 라이브러리를 추가하지 않습니다. 480px 이하 세로 화면의 터치 간격과 여백을 유지하고, 참여 결과와 저장된 통과 시각의 복원 동작을 보존합니다. 다시 도전하기와 공유하기 버튼은 두지 않습니다.
 
 ## GitHub와 Cloudflare Pages 배포
 
-1. GitHub에 빈 저장소를 만들고 프로젝트 폴더에서 원격을 연결합니다. 예시의 `OWNER/REPOSITORY`를 실제 저장소 이름으로 바꿉니다. [GitHub 기존 코드 푸시 안내](https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github)
-
-   ```powershell
-   git remote add origin https://github.com/OWNER/REPOSITORY.git
-   git push -u origin main
-   ```
-
+1. 프로젝트 폴더에서 `git remote -v`로 `origin`을 확인합니다. 새 로컬 저장소에서 원격을 설정할 때는 `git remote add origin https://github.com/BrokenMental/JavaScript-find-the-real-character.git`를 사용합니다. 첫 푸시에는 `git push -u origin main`을 사용합니다. [프로젝트 GitHub 저장소](https://github.com/BrokenMental/JavaScript-find-the-real-character)
 2. Cloudflare 대시보드의 **Workers & Pages → Create application**에서 Pages로 이동하고 **Import an existing Git repository**를 선택한 뒤 GitHub 저장소를 연결합니다. [Cloudflare Pages Git 연동 안내](https://developers.cloudflare.com/pages/get-started/git-integration/)
 3. 프로덕션 브랜치는 `main`, 프레임워크 프리셋은 없음, 빌드 명령과 루트 디렉터리는 빈칸, 빌드 출력 디렉터리는 `.`로 설정합니다. [Cloudflare Pages 빌드 설정](https://developers.cloudflare.com/pages/configuration/build-configuration/)
 4. 배포가 완료되면 `*.pages.dev` 주소를 스마트폰에서 열어 카드 배치와 결과 화면의 새로고침 동작을 확인합니다. [Cloudflare Pages 정적 HTML 안내](https://developers.cloudflare.com/pages/framework-guides/deploy-anything/)
