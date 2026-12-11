@@ -133,7 +133,7 @@
 
     #round-title { font-size: 1rem; }
     #seconds { font-size: 1.28rem; font-weight: 750; color: var(--purple); }
-    #seconds, #clock, #elapsed { font-variant-numeric: tabular-nums; }
+    #seconds, #cleared-at, #elapsed { font-variant-numeric: tabular-nums; }
 
     progress {
       display: block;
@@ -178,35 +178,6 @@
     dt { color: var(--muted); }
     dd { margin: 0; text-align: end; font-weight: 700; }
 
-    .clock-panel {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 4px 10px;
-      margin: 20px 0 12px;
-      padding: 12px 14px;
-      border-radius: 15px;
-      background: #f2ecff;
-      color: var(--purple);
-    }
-
-    .clock-panel span { font-size: .84rem; }
-    #clock { font-size: 1.45rem; font-weight: 750; }
-
-    #claim {
-      border: 1px dashed #8065bc;
-      background: #fffdfd;
-      color: var(--purple);
-    }
-
-    #claim[aria-pressed="true"] {
-      border-color: #338566;
-      background: #e5f6ec;
-      color: #175c43;
-    }
-
-    #claim[aria-pressed="true"]::before { content: "✓ "; }
     #message { margin: 14px 2px 0; color: #8b2b46; font-size: .9rem; }
   </style>
 </head>
@@ -238,12 +209,8 @@
       <dl>
         <div><dt>총 소요 시간</dt><dd id="elapsed"></dd></div>
         <div><dt>종료 사유</dt><dd id="reason"></dd></div>
+        <div id="cleared-at-row" hidden><dt>통과 시각</dt><dd><time id="cleared-at"></time></dd></div>
       </dl>
-      <div class="clock-panel">
-        <span>현재 시각</span>
-        <time id="clock"></time>
-      </div>
-      <button type="button" class="action" id="claim" aria-pressed="false">[스태프 확인] 경품 수령 완료</button>
     </section>
     <p id="message" role="status" hidden></p>
     <noscript>게임을 시작하려면 브라우저에서 JavaScript를 켜 주세요.</noscript>
@@ -269,7 +236,7 @@
     const TARGET = -1;
     const CARD_COLORS = ['#eee5ff', '#e4f4eb', '#fff0df', '#fbe6ee'];
     const END_REASONS = { clear: '모든 라운드 통과', wrong: '오답 선택', timeout: '제한 시간 초과' };
-    const clockFormat = new Intl.DateTimeFormat('ko-KR', {
+    const timeFormat = new Intl.DateTimeFormat('ko-KR', {
       hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
     });
     const get = (id) => document.getElementById(id);
@@ -279,14 +246,10 @@
     const start = get('start');
     const cards = get('cards');
     const timer = get('timer');
-    const claim = get('claim');
-    const clock = get('clock');
     let roundIndex = 0;
     let startedAt;
     let deadline;
     let frame;
-    let clockInterval;
-    let savedResult;
     let artwork = [];
 
     function showMessage(text) {
@@ -422,7 +385,8 @@
     }
 
     function finish(reason, now) {
-      const outcome = { reason, round: roundIndex + 1, elapsedMs: now - startedAt, claimed: false };
+      const outcome = { reason, round: roundIndex + 1, elapsedMs: now - startedAt };
+      if (reason === 'clear') outcome.clearedAt = new Date().toISOString();
       try {
         const previous = readResult();
         if (previous) {
@@ -431,29 +395,27 @@
         }
         saveResult(outcome);
       } catch {
-        showMessage('결과를 저장할 수 없습니다. 이 화면을 부스 스태프에게 보여 주세요.');
+        showMessage('결과를 저장할 수 없습니다. 새로고침하면 이 결과가 사라질 수 있습니다.');
       }
       showResult(outcome, true);
     }
 
-    function updateClock() {
-      clock.textContent = clockFormat.format(new Date());
-      clock.dateTime = clock.textContent;
-    }
-
     function showResult(value, moveFocus = false) {
       cancelAnimationFrame(frame);
-      savedResult = value;
       intro.hidden = true;
       game.hidden = true;
       const title = get('result-title');
       title.textContent = value.reason === 'clear' ? '게임 클리어!' : `${value.round}라운드 탈락`;
       get('elapsed').textContent = (value.elapsedMs / 1000).toFixed(2) + '초';
       get('reason').textContent = END_REASONS[value.reason];
-      claim.setAttribute('aria-pressed', String(value.claimed));
+      const clearedAtRow = get('cleared-at-row');
+      clearedAtRow.hidden = value.reason !== 'clear' || !value.clearedAt;
+      if (!clearedAtRow.hidden) {
+        const clearedAt = get('cleared-at');
+        clearedAt.dateTime = value.clearedAt;
+        clearedAt.textContent = timeFormat.format(new Date(value.clearedAt));
+      }
       result.hidden = false;
-      updateClock();
-      clockInterval ??= setInterval(updateClock, 1000);
       if (moveFocus) title.focus();
     }
 
@@ -474,18 +436,6 @@
       showRound(true);
     });
 
-    claim.addEventListener('click', () => {
-      try {
-        const latest = readResult() ?? savedResult;
-        const updated = { ...latest, claimed: !latest.claimed };
-        saveResult(updated);
-        showResult(updated);
-        showMessage('');
-      } catch {
-        showMessage('수령 상태를 저장할 수 없습니다. 브라우저의 사이트 저장 설정을 확인해 주세요.');
-      }
-    });
-
     window.addEventListener('storage', (event) => {
       if (event.key === STORAGE_KEY && event.newValue) {
         showResult(JSON.parse(event.newValue));
@@ -495,7 +445,6 @@
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) return;
       if (!game.hidden && performance.now() >= deadline) finish('timeout', deadline);
-      if (!result.hidden) updateClock();
     });
 
     get('booth').textContent = GAME_CONFIG.boothName;
