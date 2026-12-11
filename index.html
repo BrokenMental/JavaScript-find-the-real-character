@@ -54,7 +54,7 @@
       box-shadow: 0 12px 32px #39256610;
     }
 
-    h1, h2, p, figure, dl { margin: 0; }
+    h1, h2, p, dl { margin: 0; }
     h1, #result-title { font-size: clamp(1.65rem, 7vw, 2.4rem); letter-spacing: -.055em; }
     #intro { text-align: center; }
     #intro p { margin: 8px 0 22px; color: var(--muted); line-height: 1.55; }
@@ -82,20 +82,6 @@
     .action:active:not(:disabled) { filter: brightness(.9); }
     .action:disabled { opacity: .6; cursor: default; }
 
-    .preview {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: clamp(4px, 1.6vw, 8px);
-      margin: 0 0 23px;
-    }
-
-    .preview figcaption {
-      padding: 6px 0 1px;
-      color: var(--purple);
-      font-size: .82rem;
-      font-weight: 700;
-    }
-
     .art {
       display: grid;
       place-items: center;
@@ -106,10 +92,28 @@
       background: var(--card-color, #eee5ff);
     }
 
-    .preview .art {
+    #round-preview { text-align: center; }
+    #preview-round { color: var(--purple); font-weight: 700; }
+
+    #preview-title {
+      margin: 8px 0 16px;
+      font-size: clamp(1.1rem, 5vw, 1.4rem);
+      line-height: 1.35;
+    }
+
+    #preview-art {
+      width: min(100%, 166px);
       aspect-ratio: 1;
+      margin: 0 auto 14px;
       border: 1px solid #dfd1fa;
       background: radial-gradient(ellipse at top, #faf6ff, #e8dcff);
+    }
+
+    #preview-countdown {
+      color: var(--purple);
+      font-size: 1.5rem;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
     }
 
     .art img { display: block; width: 100%; height: 100%; object-fit: contain; }
@@ -121,8 +125,6 @@
       font-size: .82rem;
       font-weight: 750;
     }
-
-    .preview .art span { padding: 3px 5px; font-size: .7rem; }
 
     .round-header {
       display: flex;
@@ -194,9 +196,14 @@
     </header>
     <section id="intro" aria-labelledby="intro-title">
       <h1 id="intro-title" lang="en">Find the Real Character</h1>
-      <p>목표 캐릭터를 라운드 순서대로 기억하고, 제한 시간 안에 찾아 터치하세요!</p>
-      <div id="preview" class="preview" role="group" aria-label="라운드별 목표 캐릭터"></div>
+      <p>제한 시간 내에 목표 캐릭터를 찾아 터치하세요!</p>
       <button type="button" class="action" id="start">게임 시작하기</button>
+    </section>
+    <section id="round-preview" aria-labelledby="preview-title" hidden>
+      <p id="preview-round"></p>
+      <h2 id="preview-title" tabindex="-1">아래 그림과 똑같은 캐릭터를 찾으세요.</h2>
+      <div id="preview-art" class="art"></div>
+      <p><strong id="preview-countdown"></strong>초 후 시작</p>
     </section>
     <section id="game" aria-labelledby="round-title" hidden>
       <div class="round-header">
@@ -221,6 +228,7 @@
     const GAME_CONFIG = {
       boothName: '일러스트레이션 페어 부스',
       instagramId: '',
+      previewSeconds: 3,
       roundSeconds: 5,
       roundCardCounts: [3, 4, 6, 8, 9],
       useImages: 'auto',
@@ -236,6 +244,7 @@
     const STORAGE_KEY = 'illustration-fair-game-result-v1';
     const RESET_TAP_COUNT = 10;
     const RESET_WINDOW_MS = 10_000;
+    const PREVIEW_MS = GAME_CONFIG.previewSeconds * 1000;
     const ROUND_MS = GAME_CONFIG.roundSeconds * 1000;
     const TARGET = -1;
     const CARD_COLORS = ['#eee5ff', '#e4f4eb', '#fff0df', '#fbe6ee'];
@@ -245,13 +254,15 @@
     });
     const get = (id) => document.getElementById(id);
     const intro = get('intro');
+    const roundPreview = get('round-preview');
     const game = get('game');
     const result = get('result');
     const start = get('start');
     const cards = get('cards');
     const timer = get('timer');
     let roundIndex = 0;
-    let startedAt;
+    let roundStartedAt;
+    let elapsedMs = 0;
     let deadline;
     let frame;
     const roundArtwork = [];
@@ -293,36 +304,22 @@
     }
 
     async function prepareArtwork() {
-      const preview = get('preview');
-      const previews = GAME_CONFIG.roundCardCounts.map((_, index) => {
-        const figure = document.createElement('figure');
-        const art = document.createElement('div');
-        art.className = 'art';
-        art.append(makeArtContent(TARGET));
-        const caption = document.createElement('figcaption');
-        caption.textContent = `${index + 1}R`;
-        caption.setAttribute('aria-label', `${index + 1}라운드`);
-        figure.append(art, caption);
-        preview.append(figure);
-        return art;
-      });
       if (GAME_CONFIG.useImages === false || start.disabled) return;
 
       const startLabel = start.textContent;
       start.disabled = true;
       start.textContent = '캐릭터 이미지 확인 중…';
-      await Promise.all(previews.map(loadRoundArtwork));
+      await Promise.all(GAME_CONFIG.roundCardCounts.map((_, index) => loadRoundArtwork(index)));
       start.textContent = startLabel;
       start.disabled = false;
     }
 
-    async function loadRoundArtwork(preview, index) {
+    async function loadRoundArtwork(index) {
       const directory = `images/round-${index + 1}/`;
       try {
         const target = await loadImage(directory + GAME_CONFIG.targetImage);
         const dummies = await Promise.all(GAME_CONFIG.dummyImages.map((file) => loadImage(directory + file)));
         roundArtwork[index] = [target, ...dummies];
-        preview.replaceChildren(makeArtContent(TARGET, roundArtwork[index]));
       } catch {
         // Keep this round in text mode when its image set is incomplete.
       }
@@ -364,6 +361,31 @@
       frame = requestAnimationFrame(tick);
     }
 
+    function showRoundPreview(moveFocus) {
+      const roundLabel = `라운드 ${roundIndex + 1}/${GAME_CONFIG.roundCardCounts.length}`;
+      get('preview-round').textContent = roundLabel;
+      get('round-title').textContent = roundLabel;
+      get('preview-art').replaceChildren(makeArtContent(TARGET, roundArtwork[roundIndex]));
+      const countdown = get('preview-countdown');
+      countdown.textContent = String(GAME_CONFIG.previewSeconds);
+      game.hidden = true;
+      roundPreview.hidden = false;
+      if (moveFocus) get('preview-title').focus();
+
+      const previewDeadline = performance.now() + PREVIEW_MS;
+      function tickPreview(now) {
+        const remaining = previewDeadline - now;
+        if (remaining <= 0) {
+          showRound(moveFocus);
+          return;
+        }
+        const seconds = String(Math.ceil(remaining / 1000));
+        if (countdown.textContent !== seconds) countdown.textContent = seconds;
+        frame = requestAnimationFrame(tickPreview);
+      }
+      frame = requestAnimationFrame(tickPreview);
+    }
+
     function showRound(moveFocus) {
       const count = GAME_CONFIG.roundCardCounts[roundIndex];
       const columns = count === 3 || count >= 9 ? 3 : 2;
@@ -371,16 +393,15 @@
       const dummyOrder = shuffle(Array.from({ length: dummyCount }, (_, i) => i));
       const deck = Array.from({ length: count - 1 }, (_, i) => dummyOrder[i % dummyCount]);
       deck.push(TARGET);
-      const roundTitle = get('round-title');
-      roundTitle.textContent = `라운드 ${roundIndex + 1}/${GAME_CONFIG.roundCardCounts.length}`;
       cards.style.setProperty('--columns', columns);
       cards.replaceChildren(...shuffle(deck).map(makeCard));
       updateTimer(ROUND_MS);
-      const now = performance.now();
-      if (roundIndex === 0) startedAt = now;
-      deadline = now + ROUND_MS;
+      roundPreview.hidden = true;
+      game.hidden = false;
+      roundStartedAt = performance.now();
+      deadline = roundStartedAt + ROUND_MS;
       frame = requestAnimationFrame(tick);
-      if (moveFocus) roundTitle.focus();
+      if (moveFocus) get('round-title').focus();
     }
 
     function selectCard(card, moveFocus) {
@@ -400,12 +421,13 @@
         return;
       }
       cancelAnimationFrame(frame);
+      elapsedMs += now - roundStartedAt;
       roundIndex++;
-      showRound(moveFocus);
+      showRoundPreview(moveFocus);
     }
 
     function finish(reason, now) {
-      const outcome = { reason, round: roundIndex + 1, elapsedMs: now - startedAt };
+      const outcome = { reason, round: roundIndex + 1, elapsedMs: elapsedMs + now - roundStartedAt };
       if (reason === 'clear') outcome.clearedAt = new Date().toISOString();
       try {
         const previous = readResult();
@@ -423,6 +445,7 @@
     function showResult(value, moveFocus = false) {
       cancelAnimationFrame(frame);
       intro.hidden = true;
+      roundPreview.hidden = true;
       game.hidden = true;
       const title = get('result-title');
       title.textContent = value.reason === 'clear' ? '게임 클리어!' : `${value.round}라운드 탈락`;
@@ -452,8 +475,7 @@
         return;
       }
       intro.hidden = true;
-      game.hidden = false;
-      showRound(true);
+      showRoundPreview(true);
     });
 
     get('result-title').addEventListener('click', () => {
