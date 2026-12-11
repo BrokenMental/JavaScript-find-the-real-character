@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f0ff">
   <link rel="icon" href="data:,">
-  <title>캐릭터 찾기</title>
+  <title>진짜캐릭터찾기</title>
   <style>
     :root {
       font-family: system-ui, -apple-system, "Malgun Gothic", sans-serif;
@@ -217,7 +217,7 @@
       <span id="instagram" hidden></span>
     </header>
     <section id="intro" aria-labelledby="intro-title">
-      <h1 id="intro-title">캐릭터 찾기</h1>
+      <h1 id="intro-title">진짜캐릭터찾기</h1>
       <p>제한 시간 내에 목표 캐릭터를 찾아 터치하세요!</p>
       <figure class="preview">
         <div id="preview" class="art"></div>
@@ -473,7 +473,7 @@
     const instagram = get('instagram');
     instagram.hidden = !GAME_CONFIG.instagramId;
     instagram.textContent = '@' + GAME_CONFIG.instagramId.replace(/^@/, '');
-    document.title = '캐릭터 찾기 · ' + GAME_CONFIG.boothName;
+    document.title = '진짜캐릭터찾기 · ' + GAME_CONFIG.boothName;
     timer.max = ROUND_MS;
 
     try {
