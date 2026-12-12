@@ -4,3 +4,7 @@
 - 부스명과 인스타그램 ID가 확정되면 `GAME_CONFIG`에 반영.
 - 라운드별 WebP 다섯 장씩 추가한 뒤 목표 미리보기, 카드 이미지와 전체 로드 용량 확인.
 - GitHub `origin` 연결 완료. 첫 푸시와 Cloudflare Pages 연결 후 실제 스마트폰에서 배포 주소 확인.
+
+## 상세 작업 기록
+
+[2026-12-13 공통 지침과 TODO 점검](todo_logs/todo_log_2026-12-13.md#project-guidance-review)
