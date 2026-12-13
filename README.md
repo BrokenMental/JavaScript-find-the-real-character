@@ -1,12 +1,16 @@
 # Find the Real Character
 
-부스 관람객이 5라운드 동안 목표 캐릭터를 찾는 모바일 게임입니다. 화면, 스타일, 로직은 `index.html`에 있으며 시스템 폰트와 바닐라 HTML/CSS/JS를 사용합니다. 첫 화면에서 게임을 시작하면 라운드마다 목표를 3초간 보여준 뒤 5초 동안 카드를 고릅니다. 카드 수는 3 → 4 → 6 → 8 → 9장이고, 결과의 총 소요 시간은 카드를 찾은 시간만 합산합니다.
+부스에서 즐기는 5라운드 모바일 게임입니다. 목표를 3초간 보고 5초 안에 같은 카드를 고릅니다. 라운드마다 카드가 3·4·6·8·9장으로 늘고, 기록에는 찾는 시간만 합산합니다.
+
+HTML·CSS·JavaScript는 `index.html` 하나에 담겨 있으며 시스템 폰트를 사용합니다.
 
 <p align="center">
-  <img src="docs/readme/preview.png" alt="첫 라운드의 고양이 카드 세 장과 남은 시간" width="412">
+  <a href="docs/readme/start.png"><img src="docs/readme/start.png" width="185" alt="시작 화면"></a>
+  <a href="docs/readme/target.png"><img src="docs/readme/target.png" width="185" alt="목표 고양이"></a>
+  <a href="docs/readme/preview.png"><img src="docs/readme/preview.png" width="185" alt="첫 라운드 카드"></a>
 </p>
 
-첫 라운드에 예시 고양이 그림을 넣은 화면입니다. 미리 본 고양이와 같은 카드를 제한 시간 안에 고르세요.
+첫 라운드 예시입니다. 3초 동안 기억한 고양이를 세 카드 중에서 찾으세요.
 
 ## 로컬 테스트
 
